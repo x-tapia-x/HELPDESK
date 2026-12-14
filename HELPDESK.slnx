@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="HELPDESK.Application/HELPDESK.Application.csproj" />
+  <Project Path="HELPDESK.Domain/HELPDESK.Domain.csproj" />
+  <Project Path="HELPDESK.Infrastructure/HELPDESK.Infrastructure.csproj" />
+  <Project Path="HELPDESK.Tests/HELPDESK.Tests.csproj" />
+  <Project Path="HELPDESK.Web/HELPDESK.Web.csproj" />
+</Solution>

@@ -1,0 +1,8 @@
+@if (TempData["Mensaje"] is string mensaje)
+{
+    <div class="alert alert-success feedback" role="status"><partial name="_Icon" model='"check"' /><div><strong>Operación completada</strong><div>@mensaje</div></div></div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger feedback" role="alert"><partial name="_Icon" model='"alert"' /><div><strong>Revisa este aviso</strong><div>@error</div></div></div>
+}

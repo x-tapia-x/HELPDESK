@@ -1,0 +1,286 @@
+@using HELPDESK.Domain.Enums
+@model HELPDESK.Web.ViewModels.DetalleIncidenciaViewModel
+@{
+    ViewData["Title"] = "Detalle de incidencia";
+    string Tipo(TipoParticipacion t) => t switch
+    {
+        TipoParticipacion.PersonaEnCopia => "Persona en copia",
+        TipoParticipacion.TecnicoColaborador => "Técnico colaborador",
+        _ => "Técnico principal"
+    };
+    bool RequiereMotivo(EstadoIncidencia destino) =>
+        (destino is EstadoIncidencia.Resuelta or EstadoIncidencia.EnEspera) ||
+        Model.Estado == EstadoIncidencia.Cerrada ||
+        (Model.Estado == EstadoIncidencia.Resuelta && destino == EstadoIncidencia.EnProgreso);
+    var participantesActivos = Model.Participantes.Where(p => p.FechaFin == null).ToList();
+}
+<a asp-action="Index" class="back-link">← Volver al listado</a>
+<div class="page-heading incident-heading">
+    <div>
+        <p class="eyebrow">@Model.Numero</p>
+        <h1>@Model.Asunto</h1>
+        <div class="d-flex flex-wrap gap-2">
+            <span class="detail-badge">Estado <partial name="_Estado" model="Model.Estado" /></span>
+            <span class="detail-badge">Prioridad <partial name="_Prioridad" model="Model.Prioridad" /></span>
+        </div>
+    </div>
+</div>
+<nav class="detail-nav" aria-label="Secciones de la incidencia">
+    <a href="#resumen"><partial name="_Icon" model='"file"' /> Resumen</a>
+    <a href="#gestion"><partial name="_Icon" model='"users"' /> Gestión y participantes</a>
+    <a href="#adjuntos"><partial name="_Icon" model='"clip"' /> Adjuntos</a>
+    <a href="#comentarios"><partial name="_Icon" model='"message"' /> Conversación <span class="section-count">@Model.Comentarios.Count</span></a>
+    <a href="#historial"><partial name="_Icon" model='"clock"' /> Ver historial</a>
+</nav>
+<div class="detail-grid">
+    <section class="card detail-section detail-general" id="resumen" tabindex="-1" aria-labelledby="descripcion-titulo">
+        <h2 id="descripcion-titulo" class="section-title"><partial name="_Icon" model='"file"' /> Descripción del problema</h2>
+        <p class="description problem-description">@Model.Descripcion</p>
+        <hr />
+        <h2>Información general</h2>
+        <dl class="metadata">
+            <div><dt>Solicitante</dt><dd>@Model.SolicitanteNombre</dd></div>
+            <div><dt>Categoría</dt><dd>@await Component.InvokeAsync("CategoriaIncidencia", new { categoriaId = Model.CategoriaId })</dd></div>
+            <div><dt>Fecha de creación</dt><dd>@Fechas.Formatear(Model.FechaCreacion)</dd></div>
+            <div><dt>Última actualización</dt><dd>@Fechas.Formatear(Model.FechaActualizacion)</dd></div>
+            @if (Model.FechaResolucion.HasValue)
+            {
+                <div><dt>Fecha de resolución</dt><dd>@Fechas.Formatear(Model.FechaResolucion.Value)</dd></div>
+            }
+            @if (Model.FechaCierre.HasValue)
+            {
+                <div><dt>Fecha de cierre</dt><dd>@Fechas.Formatear(Model.FechaCierre.Value)</dd></div>
+            }
+        </dl>
+        <p class="field-help mb-0">Zona horaria: @Fechas.ZonaHoraria.Id</p>
+    </section>
+
+    <div class="detail-side" id="gestion" tabindex="-1">
+        <div class="detail-side-heading"><p class="eyebrow mb-0">GESTIÓN DE LA INCIDENCIA</p></div>
+        @if (Model.Confirmacion != null || Model.Estado == EstadoIncidencia.Resuelta)
+        {
+            <section class="card detail-section confirmation-panel">
+                <h2 class="section-title"><partial name="_Icon" model='"check"' /> @(Model.Estado == EstadoIncidencia.Resuelta ? "Confirmación de resolución" : "Última confirmación de resolución")</h2>
+                @if (Model.Estado is EstadoIncidencia.Resuelta or EstadoIncidencia.Cerrada)
+                {
+                    var resolucion = Model.HistorialEstados.LastOrDefault(h => h.EstadoNuevo == EstadoIncidencia.Resuelta);
+                    if (resolucion != null)
+                    {
+                        <p class="field-help mb-1">Solución aplicada por @Model.Nombre(resolucion.UsuarioId)</p>
+                        <p class="description solution-description">@resolucion.Motivo</p>
+                    }
+                }
+                @if (Model.Confirmacion is { } solicitud)
+                {
+                    <div class="confirmation-status"><span class="field-help">Estado de confirmación</span><span class="status-pill confirmation-@solicitud.Estado">@(solicitud.Estado == EstadoSolicitudConfirmacion.NoConfirmada ? "Rechazada" : solicitud.Estado.ToString())</span></div>
+                    <dl class="metadata confirmation-dates"><div><dt>Solicitud emitida</dt><dd>@Fechas.Formatear(solicitud.FechaSolicitud)</dd></div><div><dt>Fecha límite</dt><dd>@Fechas.Formatear(solicitud.FechaLimite)</dd></div></dl>
+                    @if (solicitud.Estado == EstadoSolicitudConfirmacion.Pendiente && Model.Estado == EstadoIncidencia.Resuelta && Model.Transiciones.Contains(EstadoIncidencia.Cerrada))
+                    {
+                        <hr />
+                        <p>¿Se ha solucionado el problema?</p>
+                        <form asp-action="CambiarEstado" method="post" class="mb-3">
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            <input type="hidden" name="solicitudId" value="@solicitud.Id" />
+                            <input type="hidden" name="nuevoEstado" value="Cerrada" />
+                            <button type="submit" class="btn btn-primary w-100" data-confirm="¿Confirmar la solución y cerrar la incidencia?">Confirmar solución y cerrar</button>
+                        </form>
+                        @if (Model.Transiciones.Contains(EstadoIncidencia.EnProgreso))
+                        {
+                            <form asp-action="CambiarEstado" method="post">
+                                <input type="hidden" name="id" value="@Model.Id" />
+                                <input type="hidden" name="solicitudId" value="@solicitud.Id" />
+                                <input type="hidden" name="nuevoEstado" value="EnProgreso" />
+                                <label for="motivo-rechazo" class="form-label">El problema continúa: explica el motivo</label>
+                                <textarea id="motivo-rechazo" name="motivo" maxlength="1000" rows="3" required class="form-control" aria-describedby="rechazo-ayuda"></textarea>
+                                <small id="rechazo-ayuda" class="field-help">La incidencia volverá a En progreso.</small>
+                                <button type="submit" class="btn btn-outline-primary w-100 mt-2" data-confirm="¿Rechazar la solución y devolver la incidencia a En progreso?">Rechazar solución</button>
+                            </form>
+                        }
+                    }
+                    @if (solicitud.FechaRespuesta.HasValue)
+                    {
+                        var respuesta = Model.HistorialEstados.LastOrDefault(h => h.EstadoAnterior == EstadoIncidencia.Resuelta && h.FechaCambio == solicitud.FechaRespuesta.Value && h.EstadoNuevo == (solicitud.Estado == EstadoSolicitudConfirmacion.Confirmada ? EstadoIncidencia.Cerrada : EstadoIncidencia.EnProgreso));
+                        <p>Respuesta: @Fechas.Formatear(solicitud.FechaRespuesta.Value) · @(respuesta == null ? "Autor no registrado" : Model.Nombre(respuesta.UsuarioId))</p>
+                    }
+                    @if (solicitud.Estado == EstadoSolicitudConfirmacion.Vencida) { <p>El plazo ha vencido. La incidencia permanece resuelta hasta que se renueve la solicitud.</p> }
+                }
+                else { <p>No existe una solicitud registrada para esta resolución anterior.</p> }
+                @if (Model.PuedeRenovarConfirmacion)
+                {
+                    <form asp-action="RenovarConfirmacion" method="post"><input type="hidden" name="id" value="@Model.Id"/><button class="btn btn-outline-primary" data-confirm="¿Emitir una nueva solicitud de confirmación con plazo de siete días?">Emitir nueva solicitud (7 días)</button></form>
+                }
+            </section>
+        }
+        @if (Model.Estado != EstadoIncidencia.Resuelta && Model.Transiciones.Count > 0)
+        {
+            <section class="card detail-section action-panel" aria-labelledby="estado-titulo">
+                <h2 id="estado-titulo" class="section-title"><partial name="_Icon" model='"clock"' /> Actualizar estado</h2>
+                <p class="text-muted">Selecciona una de las acciones disponibles para esta incidencia.</p>
+                <form asp-action="CambiarEstado" method="post" data-state-form>
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <div class="mb-3">
+                        <label for="nuevoEstado" class="form-label">Acción</label>
+                        <select id="nuevoEstado" name="nuevoEstado" class="form-select" required>
+                            <option value="">Selecciona una acción</option>
+                            @foreach (var estado in Model.Transiciones)
+                            {
+                                <option value="@estado" data-requiere-motivo="@(RequiereMotivo(estado) ? "true" : "false")">@Model.EtiquetaTransicion(estado)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="motivo" class="form-label">Motivo / explicación de la solución <span id="motivo-obligatorio" hidden>(obligatorio)</span></label>
+                        <textarea id="motivo" name="motivo" maxlength="1000" rows="4" class="form-control" aria-describedby="motivo-ayuda"></textarea>
+                        <small class="field-help" id="motivo-ayuda">Obligatorio al resolver, poner en espera, rechazar la resolución o reabrir. Visible para las personas autorizadas; no incluyas información confidencial.</small>
+                    </div>
+                    <button class="btn btn-primary w-100" type="submit" data-confirm-state>Actualizar estado</button>
+                </form>
+            </section>
+        }
+        else if (!Model.PuedeGestionar && !Model.PuedeRenovarConfirmacion && Model.Transiciones.Count == 0)
+        {
+            <section class="card detail-section">
+                <h2>Acciones disponibles</h2>
+                <p class="text-muted mb-0">No hay acciones de gestión disponibles para tu cuenta en el estado actual de esta incidencia.</p>
+            </section>
+        }
+
+        <section class="card detail-section" aria-labelledby="asignacion-titulo">
+            <h2 id="asignacion-titulo" class="section-title"><partial name="_Icon" model='"user"' /> Asignación</h2>
+            <p class="field-help mb-1">Técnico principal</p>
+            @if (Model.TecnicoAsignadoNombre != null)
+            {
+                <strong>@Model.TecnicoAsignadoNombre</strong>
+                <p class="text-muted text-break mb-1">@Model.TecnicoAsignadoEmail</p>
+                @foreach (var p in participantesActivos.Where(p => p.Tipo == TipoParticipacion.TecnicoAsignado))
+                {
+                    <p class="field-help mb-2">@Model.Nombre(p.UsuarioId) · Desde @Fechas.Formatear(p.FechaIncorporacion)</p>
+                }
+            }
+            else
+            {
+                <p class="inline-empty">Sin técnico asignado</p>
+            }
+            @if (Model.PuedeGestionar)
+            {
+                <a asp-action="Asignar" asp-route-id="@Model.Id" class="btn btn-outline-primary">@(Model.TecnicoAsignadoNombre == null ? "Asignar técnico" : "Reasignar técnico")</a>
+            }
+        </section>
+        <section class="card detail-section" aria-labelledby="participantes-titulo">
+            <h2 id="participantes-titulo" class="section-title"><partial name="_Icon" model='"users"' /> Participantes activos</h2>
+            <p class="text-muted small">Personas en copia y técnicos colaboradores de esta incidencia.</p>
+            @if (!participantesActivos.Any(p => p.Tipo != TipoParticipacion.TecnicoAsignado))
+            {
+                <p class="inline-empty">No hay personas en copia ni colaboradores activos.</p>
+            }
+            @foreach (var grupo in participantesActivos.Where(p => p.Tipo != TipoParticipacion.TecnicoAsignado).GroupBy(p => p.Tipo))
+            {
+                <h3 class="participant-heading">@(grupo.Key == TipoParticipacion.PersonaEnCopia ? "Personas en copia" : "Técnicos colaboradores")</h3>
+                @foreach (var p in grupo)
+                {
+                    <div class="participant">
+                        <strong>@Model.Nombre(p.UsuarioId)</strong>
+                        <small class="field-help">Desde @Fechas.Formatear(p.FechaIncorporacion)</small>
+                        @if (Model.PuedeGestionar)
+                        {
+                            <form asp-action="Participante" method="post">
+                                <input type="hidden" name="id" value="@Model.Id" />
+                                <input type="hidden" name="participanteId" value="@p.UsuarioId" />
+                                <input type="hidden" name="tipo" value="@p.Tipo" />
+                                <input type="hidden" name="finalizar" value="true" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger mt-2" aria-label="Finalizar participación de @Model.Nombre(p.UsuarioId)" data-confirm="¿Finalizar esta participación? El usuario puede perder acceso a la incidencia.">Finalizar participación</button>
+                            </form>
+                        }
+                    </div>
+                }
+            }
+            @if (Model.PuedeGestionar)
+            {
+                <form asp-action="Participante" method="post" class="participant-form mt-3">
+                    <h3>Añadir participante</h3>
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <input type="hidden" name="finalizar" value="false" />
+                    <div class="mb-3">
+                        <label for="participanteId" class="form-label">Usuario</label>
+                        <select id="participanteId" name="participanteId" class="form-select" asp-items="Model.UsuariosDisponibles" required>
+                            <option value="">Seleccionar usuario</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="tipo" class="form-label">Tipo de participación</label>
+                        <select id="tipo" name="tipo" class="form-select" aria-describedby="tipo-ayuda">
+                            <option value="PersonaEnCopia">Persona en copia</option>
+                            <option value="TecnicoColaborador">Técnico colaborador</option>
+                        </select>
+                        <small class="field-help" id="tipo-ayuda">Persona en copia: puede consultar la incidencia. Técnico colaborador: interviene en su gestión técnica.</small>
+                    </div>
+                    <button type="submit" class="btn btn-outline-primary w-100">Añadir participante</button>
+                </form>
+            }
+            @if (Model.Participantes.Any(p => p.FechaFin != null))
+            {
+                <details class="mt-3">
+                    <summary>Participaciones finalizadas</summary>
+                    @foreach (var p in Model.Participantes.Where(p => p.FechaFin != null))
+                    {
+                        <div class="participant">
+                            <strong>@Model.Nombre(p.UsuarioId)</strong>
+                            <div>@Tipo(p.Tipo)</div>
+                            <small class="field-help">@Fechas.Formatear(p.FechaIncorporacion) → @Fechas.Formatear(p.FechaFin.GetValueOrDefault())</small>
+                        </div>
+                    }
+                </details>
+            }
+        </section>
+    </div>
+
+    <div class="detail-history">
+        @await Component.InvokeAsync("AdjuntosIncidencia", new { incidenciaId = Model.Id })
+        <section class="card detail-section" id="comentarios" tabindex="-1" aria-labelledby="comentarios-titulo">
+            <h2 id="comentarios-titulo" class="section-title"><partial name="_Icon" model='"message"' /> Conversación <span class="section-count">@Model.Comentarios.Count</span></h2>
+            <p class="text-muted">Consulta y comparte información sobre esta incidencia.</p>
+            @if (Model.Comentarios.Count == 0) { <p class="inline-empty">Todavía no hay comentarios visibles.</p> }
+            @foreach (var comentario in Model.Comentarios)
+            {
+                var interna = comentario.Tipo == TipoComentario.Interno;
+                <article class="comentario @(interna ? "comentario-interno" : "")">
+                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                        <strong>@Model.Nombre(comentario.UsuarioId)</strong>
+                        <span class="comment-kind @(interna ? "comment-kind-private" : "")"><partial name="_Icon" model='@(interna ? "lock" : "message")' /> @(interna ? "Nota interna · acceso restringido" : "Comentario público")</span>
+                    </div>
+                    <div class="timeline-meta">@Fechas.Formatear(comentario.FechaCreacion)</div>
+                    <p class="description mb-0">@comentario.Contenido</p>
+                </article>
+            }
+            <form asp-action="Comentar" method="post" class="comment-composer mt-3">
+                <h3>Nuevo comentario</h3>
+                <input type="hidden" name="id" value="@Model.Id" />
+                <label for="tipoComentario" class="form-label">Visibilidad</label>
+                <select id="tipoComentario" name="tipoComentario" class="form-select mb-3" aria-describedby="visibilidad-ayuda">
+                    <option value="Publico">Público · usuarios con acceso a la incidencia</option>
+                    @if (Model.PuedeNotasInternas) { <option value="Interno">Nota interna · equipo autorizado</option> }
+                </select>
+                <p id="visibilidad-ayuda" class="visibility-help field-help">Comprueba quién podrá consultar el mensaje según la visibilidad seleccionada.</p>
+                <label for="comentario-contenido" class="form-label">Mensaje</label>
+                <textarea id="comentario-contenido" name="contenido" class="form-control" rows="4" maxlength="5000" required aria-describedby="comentario-ayuda"></textarea>
+                <p id="comentario-ayuda" class="field-help">Hasta 5000 caracteres. Comprueba la visibilidad antes de publicar.</p>
+                <button type="submit" class="btn btn-primary" data-comment-submit>Publicar comentario</button>
+            </form>
+        </section>
+        <section class="card detail-section" id="historial" tabindex="-1" aria-labelledby="actividad-titulo">
+            <h2 id="actividad-titulo" class="section-title"><partial name="_Icon" model='"clock"' /> Historial de actividad</h2>
+            <p class="text-muted">Cambios de estado, asignaciones y participaciones en orden cronológico.</p>
+            @if (!Model.Actividad().Any()) { <p class="inline-empty">No hay actividad registrada.</p> }
+            <ol class="timeline">
+                @foreach (var evento in Model.Actividad())
+                {
+                    <li>
+                        <div class="timeline-meta">@Fechas.Formatear(evento.Fecha) · @(evento.Actor == null ? "Autor no registrado" : Model.Nombre(evento.Actor))</div>
+                        <strong>@evento.Titulo</strong>
+                        @if (!string.IsNullOrWhiteSpace(evento.Motivo)) { <p class="description mt-2 mb-0">@evento.Motivo</p> }
+                    </li>
+                }
+            </ol>
+        </section>
+    </div>
+</div>

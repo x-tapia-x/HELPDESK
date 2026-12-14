@@ -1,0 +1,58 @@
+@model HELPDESK.Web.ViewModels.CrearIncidenciaViewModel
+
+@{
+    ViewData["Title"] = "Nueva incidencia";
+}
+
+<div class="form-page">
+    <div class="mb-4">
+        <a asp-action="Index" class="back-link">
+            ← Volver al listado
+        </a>
+
+        <p class="eyebrow">GESTIÓN DE SOPORTE</p>
+        <h1 class="mb-1">Nueva incidencia</h1>
+        <p class="text-muted">Describe el problema para que el equipo de soporte pueda ayudarte.</p>
+    </div>
+
+    <div class="card form-card">
+        <div class="card-body p-4">
+            <form asp-action="Crear" method="post">
+                <h2>Datos de la solicitud</h2>
+                <p class="field-help mb-3">Completa el asunto y describe el problema. El equipo de soporte podrá consultar esta información.</p>
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="mb-4">
+                    <label asp-for="Asunto" class="form-label"></label>
+                    <input asp-for="Asunto" class="form-control"
+                           aria-describedby="asunto-ayuda" placeholder="Ej. No puedo imprimir documentos" />
+                    <small id="asunto-ayuda" class="field-help">Resume el problema en una frase (máximo 150 caracteres).</small>
+                    <span asp-validation-for="Asunto" class="text-danger"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="Descripcion" class="form-label"></label>
+                    <textarea asp-for="Descripcion" class="form-control"
+                              rows="6" aria-describedby="descripcion-ayuda"
+                              placeholder="Explica qué ocurre, desde cuándo y qué estabas intentando hacer..."></textarea>
+                    <small id="descripcion-ayuda" class="field-help">Indica qué sucede y desde cuándo. No incluyas contraseñas ni datos confidenciales.</small>
+                    <span asp-validation-for="Descripcion" class="text-danger"></span>
+                </div>
+
+                <div class="form-actions d-flex flex-wrap justify-content-end gap-2">
+                    <a asp-action="Index" class="btn btn-outline-secondary">
+                        Cancelar
+                    </a>
+
+                    <button type="submit" class="btn btn-primary">
+                        Crear incidencia
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

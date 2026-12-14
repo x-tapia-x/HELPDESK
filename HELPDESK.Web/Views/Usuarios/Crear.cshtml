@@ -1,0 +1,151 @@
+@model HELPDESK.Web.ViewModels.CrearUsuarioViewModel
+
+@{
+    ViewData["Title"] = "Crear usuario";
+
+    var roles = new[] { "Tecnico", "Responsable", "Administrador" };
+}
+
+<div class="form-page">
+
+    <div class="mb-4">
+        <a asp-action="Index"
+           class="back-link">
+            ← Volver a usuarios
+        </a>
+
+        <p class="eyebrow">ADMINISTRACIÓN</p>
+        <h1 class="mb-1">Crear usuario</h1>
+
+        <p class="text-muted">
+            Registra una nueva cuenta para un empleado.
+        </p>
+    </div>
+
+    <div class="card form-card">
+        <div class="card-body p-4">
+
+            <form asp-action="Crear" method="post">
+
+                <div asp-validation-summary="All"
+                     class="text-danger mb-3"></div>
+
+                <h2 class="h5 mb-3">Datos personales</h2>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Nombre"
+                               class="form-label"></label>
+
+                        <input asp-for="Nombre"
+                               class="form-control" />
+
+                        <span asp-validation-for="Nombre"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Apellidos"
+                               class="form-label"></label>
+
+                        <input asp-for="Apellidos"
+                               class="form-control" />
+
+                        <span asp-validation-for="Apellidos"
+                              class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Email"
+                           class="form-label"></label>
+
+                    <input asp-for="Email"
+                           class="form-control"
+                           autocomplete="off" />
+
+                    <span asp-validation-for="Email"
+                          class="text-danger"></span>
+                </div>
+
+                <hr class="my-4" />
+
+                <h2 class="h5 mb-3">Acceso a la plataforma</h2>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Password"
+                               class="form-label"></label>
+
+                        <input asp-for="Password"
+                               class="form-control"
+                               autocomplete="new-password" aria-describedby="password-ayuda" />
+
+                        <small id="password-ayuda" class="field-help">Al menos 8 caracteres; se aplican los requisitos de seguridad de la cuenta.</small>
+                        <span asp-validation-for="Password"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="ConfirmarPassword"
+                               class="form-label"></label>
+
+                        <input asp-for="ConfirmarPassword"
+                               class="form-control"
+                               autocomplete="new-password" />
+
+                        <span asp-validation-for="ConfirmarPassword"
+                              class="text-danger"></span>
+                    </div>
+                </div>
+
+                <hr class="my-4" />
+
+                <fieldset class="role-fieldset">
+                <legend class="h5 mb-2">Funciones del usuario</legend>
+
+                <p class="text-muted small">
+                    Un empleado no necesita ninguna función adicional.
+                    Puedes seleccionar varias.
+                </p>
+
+                @foreach (var rol in roles)
+                {
+                    <div class="form-check role-choice mb-2">
+                        <input class="form-check-input"
+                               type="checkbox"
+                               name="RolesSeleccionados"
+                               value="@rol"
+                               id="rol_@rol" aria-describedby="ayuda_@rol"
+                               checked="@Model.RolesSeleccionados.Contains(rol)" />
+
+                        <label class="form-check-label"
+                               for="rol_@rol">
+                            @(rol == "Tecnico" ? "Técnico" : rol)
+                        </label>
+                        <div id="ayuda_@rol" class="field-help">@(rol switch { "Tecnico" => "Gestiona las incidencias en las que interviene.", "Responsable" => "Supervisa incidencias y asigna técnicos.", _ => "Gestiona incidencias y cuentas de usuario." })</div>
+                    </div>
+                }
+
+                </fieldset>
+
+                <div class="form-actions d-flex flex-wrap justify-content-end gap-2 mt-4">
+                    <a asp-action="Index"
+                       class="btn btn-outline-secondary">
+                        Cancelar
+                    </a>
+
+                    <button type="submit"
+                            class="btn btn-primary">
+                        Crear usuario
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

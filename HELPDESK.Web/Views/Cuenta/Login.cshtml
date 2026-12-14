@@ -1,0 +1,68 @@
+@model HELPDESK.Web.ViewModels.LoginViewModel
+
+@{
+    ViewData["Title"] = "Iniciar sesión";
+}
+
+<div class="login-shell">
+    <div class="login-intro">
+        <p class="eyebrow">NEXUS SOLUTIONS · HELPDESK</p>
+        <p class="login-title">Tu espacio de soporte informático</p>
+        <p>Registra problemas, consulta el progreso de tus solicitudes y colabora con el equipo de soporte desde un único lugar.</p>
+        <div class="login-note"><partial name="_Icon" model='"shield"' /><span>Acceso reservado a cuentas autorizadas de la organización.</span></div>
+    </div>
+    <div class="card login-card">
+        <div class="card-body p-4 p-md-5">
+
+            <div class="mb-4">
+                <p class="eyebrow">PORTAL DE SOPORTE</p>
+                <h1>Iniciar sesión</h1>
+                <p class="text-muted">Introduce tus credenciales para acceder a HELPDESK.</p>
+            </div>
+
+            <form asp-action="Login"
+                  asp-controller="Cuenta"
+                  asp-route-returnUrl="@ViewData["ReturnUrl"]"
+                  method="post">
+
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email"
+                           class="form-control"
+                           autocomplete="username"
+                           placeholder="nombre@empresa.com" />
+                    <span asp-validation-for="Email"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Password" class="form-label"></label>
+                    <input asp-for="Password"
+                           class="form-control"
+                           autocomplete="current-password"
+                           placeholder="Tu contraseña" />
+                    <span asp-validation-for="Password"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="form-check mb-4">
+                    <input asp-for="Recordarme" class="form-check-input" />
+                    <label asp-for="Recordarme" class="form-check-label"></label>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100">
+                    Iniciar sesión
+                </button>
+            </form>
+            <p class="field-help mt-4 mb-0">Si no puedes acceder, contacta con administración.</p>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,2 @@
+@model HELPDESK.Domain.Enums.EstadoIncidencia
+<span class="status-pill estado-@Model">@(Model.ToString() switch { "PendienteAsignacion" => "Pendiente de asignación", "EnProgreso" => "En progreso", "EnEspera" => "En espera", _ => Model.ToString() })</span>

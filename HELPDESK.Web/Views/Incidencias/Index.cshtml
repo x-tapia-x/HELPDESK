@@ -1,0 +1,123 @@
+@using HELPDESK.Web.Services
+@using HELPDESK.Domain.Enums
+@model HELPDESK.Application.Models.PaginaIncidencias
+@{
+    var f = Model.Filtro;
+    var opciones = Model.Perfil.Vistas();
+    var filas = Model.Filas;
+    ViewData["Title"] = opciones.First(v => v.Valor == f.Vista).Nombre;
+    var descripcion = f.Vista switch
+    {
+        "propias" => "Solicitudes que has registrado personalmente.",
+        "copia" => "Incidencias en las que figuras como persona en copia activa.",
+        "asignadas" => "Incidencias en las que eres el técnico principal activo.",
+        "colaboraciones" => "Incidencias en las que colaboras activamente como técnico.",
+        "trabajo" => "Tus asignaciones principales y colaboraciones activas, sin duplicados.",
+        "pendientes" => "Incidencias nuevas o pendientes de asignación.",
+        _ => Model.Perfil.Gestor ? "Supervisa las solicitudes y su asignación." : "Consulta las solicitudes propias y aquellas a las que tienes acceso."
+    };
+}
+<div class="page-heading">
+    <div><p class="eyebrow">GESTIÓN DE SOPORTE</p><h1>@ViewData["Title"]</h1><p>@descripcion</p></div>
+    <a asp-action="Crear" class="btn btn-primary"><partial name="_Icon" model='"plus"' /> Nueva incidencia</a>
+</div>
+<section class="card detail-section filter-panel mb-3" aria-label="Filtros de incidencias">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+        <div><h2 class="section-title mb-1"><partial name="_Icon" model='"filter"' /> Filtros de búsqueda</h2><p class="text-muted mb-0">Combina los campos necesarios. Solo se buscan incidencias que puedes consultar.</p></div>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Limpiar filtros</a>
+    </div>
+    <form asp-action="Index" method="get" class="row g-3 filter-form">
+        <div class="col-12 col-md-4"><label for="vista" class="form-label">Vista</label><select id="vista" name="vista" class="form-select">
+            @foreach (var opcion in opciones) { <option value="@opcion.Valor" selected="@(opcion.Valor == f.Vista)">@opcion.Nombre</option> }
+        </select></div>
+        <div class="col-12 col-md-4"><label for="grupo" class="form-label">Grupo de seguimiento</label><select id="grupo" name="grupo" class="form-select"><option value="">Todos</option>
+            @foreach (var opcion in ConsultaIncidenciasUi.Grupos) { <option value="@opcion.Valor" selected="@(opcion.Valor == f.Grupo)">@opcion.Nombre</option> }
+        </select></div>
+        <div class="col-12 col-md-4"><label for="numero" class="form-label">Número de incidencia</label><input id="numero" name="numero" class="form-control" maxlength="20" value="@f.Numero" placeholder="INF-…" /></div>
+        <div class="col-12 col-md-6"><label for="asunto" class="form-label">Asunto (contiene)</label><input id="asunto" name="asunto" class="form-control" maxlength="150" value="@f.Asunto" /></div>
+        <div class="col-6 col-md-3"><label for="estado" class="form-label">Estado</label><select id="estado" name="estado" class="form-select"><option value="">Todos</option>
+            @foreach (var e in Enum.GetValues<EstadoIncidencia>()) { <option value="@e" selected="@(e == f.Estado)">@ConsultaIncidenciasUi.Estado(e)</option> }
+        </select></div>
+        <div class="col-6 col-md-3"><label for="prioridad" class="form-label">Prioridad</label><select id="prioridad" name="prioridad" class="form-select"><option value="">Todas</option>
+            @foreach (var p in Enum.GetValues<PrioridadIncidencia>()) { <option value="@p" selected="@(p == f.Prioridad)">@ConsultaIncidenciasUi.Prioridad(p)</option> }
+        </select></div>
+        <div class="col-12">
+            <details class="advanced-filters" data-advanced-filters open>
+                <summary>Más filtros <span class="advanced-count" data-advanced-count aria-live="polite"></span><small>Categoría, técnico, solicitante y fechas</small></summary>
+                <div class="row g-3 advanced-fields">
+        <div class="col-12 col-md-4"><label for="categoriaId" class="form-label">Categoría</label><select id="categoriaId" name="categoriaId" class="form-select"><option value="">Todas</option>
+            @foreach (var c in Model.Categorias) { <option value="@c.Valor" selected="@(c.Valor == f.CategoriaId?.ToString(System.Globalization.CultureInfo.InvariantCulture))">@c.Nombre</option> }
+            @if (f.CategoriaId.HasValue && !Model.Categorias.Any(c => c.Valor == f.CategoriaId.Value.ToString(System.Globalization.CultureInfo.InvariantCulture))) { <option value="@f.CategoriaId" selected>Sin coincidencia visible</option> }
+        </select></div>
+        <div class="col-12 col-md-4"><label for="tecnicoId" class="form-label">Técnico principal</label><select id="tecnicoId" name="tecnicoId" class="form-select"><option value="">Todos</option>
+            @foreach (var t in Model.Tecnicos) { <option value="@t.Valor" selected="@(t.Valor == f.TecnicoId)">@t.Nombre</option> }
+            @if (f.TecnicoId != null && !Model.Tecnicos.Any(t => t.Valor == f.TecnicoId)) { <option value="@f.TecnicoId" selected>Sin coincidencia visible</option> }
+        </select></div>
+        <div class="col-12 col-md-4"><label for="solicitanteId" class="form-label">Solicitante</label><select id="solicitanteId" name="solicitanteId" class="form-select"><option value="">Todos</option>
+            @foreach (var s in Model.Solicitantes) { <option value="@s.Valor" selected="@(s.Valor == f.SolicitanteId)">@s.Nombre</option> }
+            @if (f.SolicitanteId != null && !Model.Solicitantes.Any(s => s.Valor == f.SolicitanteId)) { <option value="@f.SolicitanteId" selected>Sin coincidencia visible</option> }
+        </select></div>
+        <fieldset class="col-12 col-lg-6 date-filter"><legend class="form-label fs-6 mb-2">Fecha de creación</legend><div class="row g-2">
+            <div class="col-6"><label for="creacionDesde" class="form-label small">Desde</label><input id="creacionDesde" name="creacionDesde" type="date" class="form-control" min="1900-01-01" max="9998-12-31" value="@ConsultaIncidenciasUi.Fecha(f.CreacionDesde)" /></div>
+            <div class="col-6"><label for="creacionHasta" class="form-label small">Hasta (inclusive)</label><input id="creacionHasta" name="creacionHasta" type="date" class="form-control" min="1900-01-01" max="9998-12-31" value="@ConsultaIncidenciasUi.Fecha(f.CreacionHasta)" /></div>
+        </div></fieldset>
+        <fieldset class="col-12 col-lg-6 date-filter"><legend class="form-label fs-6 mb-2">Última actualización</legend><div class="row g-2">
+            <div class="col-6"><label for="actualizacionDesde" class="form-label small">Desde</label><input id="actualizacionDesde" name="actualizacionDesde" type="date" class="form-control" min="1900-01-01" max="9998-12-31" value="@ConsultaIncidenciasUi.Fecha(f.ActualizacionDesde)" /></div>
+            <div class="col-6"><label for="actualizacionHasta" class="form-label small">Hasta (inclusive)</label><input id="actualizacionHasta" name="actualizacionHasta" type="date" class="form-control" min="1900-01-01" max="9998-12-31" value="@ConsultaIncidenciasUi.Fecha(f.ActualizacionHasta)" /></div>
+        </div></fieldset>
+                </div>
+            </details>
+        </div>
+        <div class="col-12 col-md-4"><label for="orden" class="form-label">Orden</label><select id="orden" name="orden" class="form-select">
+            <option value="actualizacion" selected="@(f.Orden == "actualizacion")">Última actualización</option><option value="creacion" selected="@(f.Orden == "creacion")">Creación más reciente</option><option value="asignacion" selected="@(f.Orden == "asignacion")">Asignación principal más reciente</option>
+        </select></div>
+        <div class="col-6 col-md-3"><label for="tamanoPagina" class="form-label">Por página</label><select id="tamanoPagina" name="tamanoPagina" class="form-select">
+            @foreach (var tamano in new[] { 20, 50, 100, f.TamanoPagina }.Distinct().OrderBy(t => t)) { <option value="@tamano" selected="@(tamano == f.TamanoPagina)">@tamano</option> }
+        </select></div>
+        <div class="col-12 col-md-5 d-flex align-items-end flex-wrap gap-2 filter-actions"><button type="submit" class="btn btn-primary">Aplicar filtros</button><a asp-action="Index" asp-route-vista="@f.Vista" class="btn btn-outline-secondary">Restablecer esta vista</a></div>
+        <p class="field-help mb-0">Fechas en @Fechas.ZonaHoraria.Id. “Sin actualización” se refiere a cambios de gestión, no a conversaciones.</p>
+    </form>
+</section>
+<section class="card">
+    <div class="section-heading"><div><h2>Listado de incidencias</h2><p>@Model.Total resultados · Página @Model.Pagina de @Model.TotalPaginas · @filas.Count en esta página</p></div></div>
+    @if (filas.Count == 0)
+    {
+        <div class="empty-state"><h3>No hay resultados para esta búsqueda</h3><p>Prueba a quitar algún filtro o registrar una nueva solicitud.</p><div class="d-flex justify-content-center flex-wrap gap-2"><a asp-action="Index" class="btn btn-outline-primary">Limpiar filtros</a><a asp-action="Crear" class="btn btn-primary">Crear incidencia</a></div></div>
+    }
+    else
+    {
+        <p class="table-scroll-hint">Desplaza la tabla horizontalmente si necesitas consultar más columnas.</p>
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Listado de incidencias">
+            <table role="table" class="table table-hover align-middle mb-0 data-table incident-table stack-table">
+                <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Número / asunto</th><th role="columnheader" scope="col">Estado</th><th role="columnheader" scope="col">Prioridad</th><th role="columnheader" scope="col">Categoría</th><th role="columnheader" scope="col">Solicitante</th><th role="columnheader" scope="col">Técnico principal</th><th role="columnheader" scope="col">Creación</th><th role="columnheader" scope="col">Actualización</th><th role="columnheader" scope="col">Acción</th></tr></thead>
+                <tbody role="rowgroup">
+                @foreach (var i in filas)
+                {
+                    <tr role="row">
+                        <td role="cell" class="ticket-cell"><span class="cell-label cell-label-first" aria-hidden="true">Número / asunto</span><div class="cell-value"><a class="ticket-number" asp-action="Detalles" asp-route-id="@i.Id">@i.Numero</a><div class="ticket-subject">@i.Asunto</div><div class="relation-tags">
+                            @if (i.EsSolicitante) { <span>Solicitud propia</span> }
+                            @if (i.EsCopia) { <span>En copia</span> }
+                            @if (i.EsAsignada) { <span>Asignada a mí</span> }
+                            @if (i.EsColaborador) { <span>Colaboración</span> }
+                        </div></div></td>
+                        <td role="cell"><span class="cell-label" aria-hidden="true">Estado</span><div class="cell-value"><partial name="_Estado" model="i.Estado" /> @if (i.ConfirmacionPendiente) { <small class="d-block text-muted mt-1">Confirmación pendiente</small> }</div></td>
+                        <td role="cell"><span class="cell-label" aria-hidden="true">Prioridad</span><div class="cell-value"><partial name="_Prioridad" model="i.Prioridad" /></div></td>
+                        <td role="cell"><span class="cell-label" aria-hidden="true">Categoría</span><div class="cell-value">@(i.CategoriaNombre ?? "Sin categoría")</div></td><td role="cell"><span class="cell-label" aria-hidden="true">Solicitante</span><div class="cell-value">@i.SolicitanteNombre</div></td><td role="cell"><span class="cell-label" aria-hidden="true">Técnico principal</span><div class="cell-value">@(i.TecnicoNombre ?? "Sin asignar")</div></td>
+                        <td role="cell" class="date-cell"><span class="cell-label" aria-hidden="true">Creación</span><div class="cell-value">@Fechas.Formatear(i.FechaCreacion)</div></td><td role="cell" class="date-cell"><span class="cell-label" aria-hidden="true">Actualización</span><div class="cell-value">@Fechas.Formatear(i.FechaActualizacion)</div></td>
+                        <td role="cell"><span class="cell-label" aria-hidden="true">Acción</span><div class="cell-value"><a asp-action="Detalles" asp-route-id="@i.Id" class="btn btn-sm btn-outline-primary" aria-label="Ver detalles de @i.Numero">Ver detalles</a></div></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+    <nav class="incidencias-paginacion" aria-label="Paginación de incidencias">
+        <span class="text-muted">Página @Model.Pagina de @Model.TotalPaginas</span>
+        <div class="d-flex flex-wrap gap-2">
+            @if (Model.Pagina > 1) { <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-all-route-data="@ConsultaIncidenciasUi.Ruta(f, Model.Pagina - 1)" rel="prev">Anterior</a> }
+            else { <span class="btn btn-outline-secondary btn-sm disabled" aria-disabled="true">Anterior</span> }
+            @if (Model.Pagina < Model.TotalPaginas) { <a class="btn btn-outline-primary btn-sm" asp-action="Index" asp-all-route-data="@ConsultaIncidenciasUi.Ruta(f, Model.Pagina + 1)" rel="next">Siguiente</a> }
+            else { <span class="btn btn-outline-secondary btn-sm disabled" aria-disabled="true">Siguiente</span> }
+        </div>
+    </nav>
+</section>

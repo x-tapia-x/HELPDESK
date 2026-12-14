@@ -1,0 +1,2 @@
+@model HELPDESK.Domain.Enums.PrioridadIncidencia
+<span class="status-pill prioridad-@Model">@(Model.ToString() == "Critica" ? "Crítica" : Model.ToString())</span>

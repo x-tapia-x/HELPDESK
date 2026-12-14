@@ -1,0 +1,25 @@
+@model List<HELPDESK.Domain.Entities.Notificacion>
+@{
+    ViewData["Title"] = "Notificaciones";
+}
+<div class="page-heading"><div><p class="eyebrow">ESPACIO DE TRABAJO</p><h1>Notificaciones</h1><p class="text-muted">Consulta las novedades de tus incidencias.</p></div>
+@if (Model.Any(n => n.FechaLectura == null))
+{
+    <form asp-action="LeerTodas" method="post"><button class="btn btn-outline-primary">Marcar todas como leídas</button></form>
+}
+</div>
+<section class="card notification-list">
+<div class="section-heading"><div><h2>Centro de notificaciones</h2><p>@Model.Count(n => n.FechaLectura == null) no leídas · @Model.Count en total</p></div></div>
+@if (Model.Count == 0) { <div class="empty-state"><span class="empty-icon" aria-hidden="true"><partial name="_Icon" model='"bell"' /></span><h3>No tienes notificaciones disponibles.</h3><p class="mb-0">Las novedades de tus incidencias aparecerán aquí.</p></div> }
+@foreach (var n in Model)
+{
+    <article class="notification-item @(n.FechaLectura == null ? "notification-unread" : "")">
+        <div class="notification-heading"><span class="notification-icon" aria-hidden="true"><partial name="_Icon" model='"bell"' /></span><div class="notification-title"><strong>@n.Titulo</strong><small>@Fechas.Formatear(n.FechaCreacion)</small></div><span class="status-pill @(n.FechaLectura == null ? "notification-new-pill" : "notification-read-pill")">@(n.FechaLectura == null ? "No leída" : "Leída")</span></div>
+        <div class="notification-content"><p class="mb-2">@n.Mensaje</p><small class="text-muted">@n.Tipo</small>
+        <div class="d-flex flex-wrap gap-2 mt-2">
+        @if (n.IncidenciaId.HasValue) { <a asp-controller="Incidencias" asp-action="Detalles" asp-route-id="@n.IncidenciaId" class="btn btn-outline-primary btn-sm">Ver incidencia</a> }
+        @if (n.FechaLectura == null) { <form asp-action="Leer" method="post"><input type="hidden" name="id" value="@n.Id"/><button class="btn btn-outline-secondary btn-sm">Marcar como leída</button></form> }
+        </div></div>
+    </article>
+}
+</section>

@@ -1,0 +1,29 @@
+@model HELPDESK.Web.ViewComponents.AdjuntosIncidenciaModelo
+@using System.Globalization
+@{
+    string Tamano(long bytes) => bytes >= 1024 * 1024 ? (bytes / (1024d * 1024)).ToString("0.##", CultureInfo.GetCultureInfo("es-ES")) + " MiB" : bytes >= 1024 ? (bytes / 1024d).ToString("0.##", CultureInfo.GetCultureInfo("es-ES")) + " KiB" : bytes + " B";
+}
+<section class="card detail-section" id="adjuntos" tabindex="-1" aria-labelledby="adjuntos-titulo">
+    <h2 id="adjuntos-titulo" class="section-title"><partial name="_Icon" model='"clip"' /> Archivos adjuntos <span class="section-count">@Model.Adjuntos.Count</span></h2>
+    <p class="text-muted">Compartidos con los usuarios autorizados de la incidencia. No adjuntes contraseñas ni información que deba permanecer interna.</p>
+    @if (Model.Adjuntos.Count == 0) { <p class="inline-empty">Todavía no hay archivos adjuntos.</p> }
+    @foreach (var archivo in Model.Adjuntos)
+    {
+        <article class="adjunto-item">
+            <span class="file-icon" aria-hidden="true"><partial name="_Icon" model='"file"' /></span>
+            <div class="adjunto-info"><strong class="adjunto-nombre">@archivo.NombreArchivo</strong><small class="text-muted">@Tamano(archivo.Tamano) · @Fechas.Formatear(archivo.FechaSubida) · @(Model.Autores.GetValueOrDefault(archivo.UsuarioId) ?? "Autor no registrado")</small></div>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-outline-primary btn-sm" asp-controller="Adjuntos" asp-action="Descargar" asp-route-incidenciaId="@Model.IncidenciaId" asp-route-id="@archivo.Id" aria-label="Descargar @archivo.NombreArchivo"><partial name="_Icon" model='"download"' /> Descargar</a>
+                @if (archivo.PuedeEliminar)
+                {
+                    <form asp-controller="Adjuntos" asp-action="Eliminar" method="post"><input type="hidden" name="incidenciaId" value="@Model.IncidenciaId" /><input type="hidden" name="id" value="@archivo.Id" /><button class="btn btn-outline-danger btn-sm" type="submit" aria-label="Eliminar @archivo.NombreArchivo" data-confirm="¿Eliminar definitivamente este adjunto?">Eliminar</button></form>
+                }
+            </div>
+        </article>
+    }
+    <form asp-controller="Adjuntos" asp-action="Subir" method="post" enctype="multipart/form-data" class="attachment-composer mt-3">
+        <input type="hidden" name="incidenciaId" value="@Model.IncidenciaId" /><label class="form-label" for="archivo-adjunto">Añadir un archivo</label>
+        <input class="form-control" type="file" id="archivo-adjunto" name="archivo" accept=".pdf,.jpg,.jpeg,.png,.txt,.docx,.xlsx" required aria-describedby="archivo-ayuda" />
+        <p id="archivo-ayuda" class="field-help mt-2">PDF, JPG/JPEG, PNG, TXT (UTF-8), DOCX o XLSX. Máximo @Tamano(Model.MaxBytes) por archivo. Puedes añadir varios, uno en cada subida.</p><button class="btn btn-primary" type="submit"><partial name="_Icon" model='"upload"' /> Adjuntar archivo</button>
+    </form>
+</section>

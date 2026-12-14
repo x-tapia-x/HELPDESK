@@ -1,0 +1,112 @@
+@using HELPDESK.Application.Models
+@using HELPDESK.Web.Services
+@using HELPDESK.Web.ViewModels
+@model PanelIncidencias
+@{
+    var perfil = Model.Perfil;
+    var vista = perfil.VistaPanel;
+    var descripcion = perfil.Administrador ? "Visión general de la actividad y las cuentas de soporte."
+        : perfil.Responsable ? "Organiza las asignaciones, la carga de trabajo y las incidencias que requieren atención."
+        : perfil.Tecnico ? "Organiza las incidencias en las que eres técnico principal o colaborador activo. Tus solicitudes personales se consultan aparte."
+        : "Consulta el seguimiento de tus solicitudes y las incidencias que se han compartido contigo.";
+    var totalDistribucion = Math.Max(1, Model.Estados.Sum(e => e.Total));
+    var maxEvolucion = Math.Max(1, Model.Evolucion.SelectMany(d => new[] { d.Creadas, d.Cierres }).DefaultIfEmpty(0).Max());
+    var tecnicoOperativo = perfil.Tecnico && !perfil.Gestor;
+    var recientes = new SeccionPanelIncidenciasViewModel(tecnicoOperativo ? "Mis incidencias activas" : perfil.Gestor ? "Incidencias recientes" : "Mis incidencias recientes", tecnicoOperativo ? "Asignaciones y colaboraciones abiertas, por última actualización." : "Últimas incidencias actualizadas dentro del ámbito del panel.", Model.Recientes, new FiltroIncidencias { Vista = vista, Grupo = tecnicoOperativo ? "abiertas" : null });
+    var pendientes = new SeccionPanelIncidenciasViewModel("Pendientes de asignación", "Nuevas o pendientes de recibir un técnico.", Model.Pendientes, new FiltroIncidencias { Vista = "pendientes", Orden = "creacion" });
+    var atencion = new SeccionPanelIncidenciasViewModel("Requieren atención", "Abiertas de prioridad alta o crítica, en espera o sin actualización de gestión en 7 días.", Model.Atencion, new FiltroIncidencias { Vista = vista, Grupo = "atencion" });
+    var asignadas = new SeccionPanelIncidenciasViewModel("Últimas asignaciones principales", "Incidencias con participación principal vigente, por fecha de asignación.", Model.UltimasAsignadas, new FiltroIncidencias { Vista = "asignadas", Orden = "asignacion" });
+}
+<div class="page-heading">
+    <div><p class="eyebrow">RESUMEN DE SOPORTE · @perfil.Nombre.ToUpperInvariant()</p><h1>Panel principal</h1><p>@descripcion</p></div>
+    <a asp-controller="Incidencias" asp-action="Crear" class="btn btn-primary"><partial name="_Icon" model='"plus"' /> Nueva incidencia</a>
+</div>
+@if (Model.ConfirmacionesPropias > 0)
+{
+    <section class="dashboard-aviso mb-3" aria-label="Confirmaciones pendientes"><div><strong>Tienes @Model.ConfirmacionesPropias solicitudes propias pendientes de confirmación.</strong><p class="mb-0">Revisa las soluciones antes de que venza el plazo.</p></div><a class="btn btn-primary btn-sm" asp-controller="Incidencias" asp-action="Index" asp-route-vista="propias" asp-route-grupo="confirmacion">Revisar solicitudes</a></section>
+}
+<div class="overview-heading"><h2>Indicadores de seguimiento</h2><p>Selecciona un indicador para consultar el listado correspondiente.</p></div>
+<div class="metric-grid dashboard-metricas" aria-label="Indicadores del panel">
+    @foreach (var indicador in Model.Indicadores)
+    {
+        <a class="metric dashboard-metrica" asp-controller="Incidencias" asp-action="Index" asp-all-route-data="@ConsultaIncidenciasUi.Ruta(indicador.Filtro)"><span>@indicador.Titulo</span><strong>@indicador.Total</strong><small>Ver incidencias <span aria-hidden="true">→</span></small></a>
+    }
+    @if (perfil.Administrador)
+    {
+        <a class="metric dashboard-metrica" asp-controller="Usuarios" asp-action="Index" asp-route-vista="activos"><span>Usuarios activos</span><strong>@Model.UsuariosActivos</strong><small>Ver usuarios activos <span aria-hidden="true">→</span></small></a>
+        <a class="metric dashboard-metrica" asp-controller="Usuarios" asp-action="Index" asp-route-vista="tecnicosactivos"><span>Técnicos activos</span><strong>@Model.TecnicosActivos</strong><small>Ver técnicos activos <span aria-hidden="true">→</span></small></a>
+    }
+</div>
+<p class="field-help mt-3">Abiertas: incidencias sin resolver ni cerrar. Las confirmaciones pendientes solo incluyen solicitudes vigentes. Los recuentos se calculan a partir de los datos autorizados de cada perfil.</p>
+@if (perfil.Gestor || perfil.Tecnico)
+{
+    <div class="dashboard-columnas mt-3">
+        <section class="card detail-section dashboard-summary">
+            <h2>Distribución por estado</h2><p class="text-muted small">Incidencias del ámbito del panel.</p>
+            @foreach (var e in Model.Estados)
+            {
+                var filtro = new FiltroIncidencias { Vista = vista, Estado = e.Estado };
+                <a class="dashboard-distribucion" asp-controller="Incidencias" asp-action="Index" asp-all-route-data="@ConsultaIncidenciasUi.Ruta(filtro)"><span><partial name="_Estado" model="e.Estado" /></span><progress value="@e.Total" max="@totalDistribucion" aria-hidden="true"></progress><strong>@e.Total</strong></a>
+            }
+        </section>
+        <section class="card detail-section dashboard-summary">
+            <h2>Distribución por prioridad</h2><p class="text-muted small">Incluye todos los estados del ámbito del panel.</p>
+            @foreach (var p in Model.Prioridades)
+            {
+                var filtro = new FiltroIncidencias { Vista = vista, Prioridad = p.Prioridad };
+                <a class="dashboard-distribucion" asp-controller="Incidencias" asp-action="Index" asp-all-route-data="@ConsultaIncidenciasUi.Ruta(filtro)"><span><partial name="_Prioridad" model="p.Prioridad" /></span><progress value="@p.Total" max="@totalDistribucion" aria-hidden="true"></progress><strong>@p.Total</strong></a>
+            }
+        </section>
+    </div>
+}
+@if (perfil.Gestor)
+{
+    <section class="card mt-3 dashboard-tabla">
+        <div class="section-heading"><div><h2>Carga de trabajo por técnico</h2><p>Incidencias abiertas con asignación principal vigente. Los colaboradores no duplican la carga.</p></div><a asp-controller="Incidencias" asp-action="Index" asp-route-grupo="abiertas">Ver abiertas</a></div>
+        @if (Model.Cargas.Count == 0) { <p class="text-muted p-3 mb-0">No hay técnicos ni asignaciones abiertas.</p> }
+        else
+        {
+            <p class="table-scroll-hint">Desplaza la tabla horizontalmente para consultar más columnas.</p>
+            <div class="table-responsive" tabindex="0" role="region" aria-label="Carga de trabajo por técnico"><table class="table table-hover align-middle mb-0 data-table"><thead><tr><th scope="col">Técnico</th><th scope="col">Incidencias abiertas</th><th scope="col">Acción</th></tr></thead><tbody>
+                @foreach (var t in Model.Cargas)
+                {
+                    <tr><td>@t.Nombre @if (!t.Activo) { <span class="status-pill account-inactive ms-1">Cuenta inactiva</span> }</td><td><strong>@t.Total</strong></td><td>
+                        @if (t.Total > 0) { <a asp-controller="Incidencias" asp-action="Index" asp-route-vista="todas" asp-route-grupo="abiertas" asp-route-tecnicoId="@t.Id">Ver incidencias</a> } else { <span class="text-muted">Sin carga abierta</span> }
+                    </td></tr>
+                }
+            </tbody></table></div>
+        }
+    </section>
+    <div class="mt-3"><partial name="_TablaPanelIncidencias" model="pendientes" /></div>
+}
+@if (tecnicoOperativo) { <div class="mt-3"><partial name="_TablaPanelIncidencias" model="asignadas" /></div> }
+@if (perfil.Gestor || perfil.Tecnico) { <div class="mt-3"><partial name="_TablaPanelIncidencias" model="atencion" /></div> }
+<div class="mt-3"><partial name="_TablaPanelIncidencias" model="recientes" /></div>
+@if (perfil.Administrador)
+{
+    <div class="dashboard-columnas mt-3">
+        <section class="card detail-section">
+            <h2>Evolución de incidencias</h2><p class="text-muted small">Últimos 14 días UTC. Los cierres son acontecimientos del historial, incluidos nuevos cierres tras reapertura.</p>
+            <div class="table-responsive" tabindex="0" role="region" aria-label="Evolución diaria"><table class="table align-middle dashboard-evolucion mb-0"><thead><tr><th scope="col">Día UTC</th><th scope="col">Creadas</th><th scope="col">Cierres</th></tr></thead><tbody>
+                @foreach (var dia in Model.Evolucion)
+                {
+                    <tr><th scope="row" class="text-nowrap">@dia.DiaUtc.ToString("dd/MM", System.Globalization.CultureInfo.InvariantCulture)</th><td><div class="dashboard-par"><progress value="@dia.Creadas" max="@maxEvolucion" aria-hidden="true"></progress><strong>@dia.Creadas</strong></div></td><td><div class="dashboard-par dashboard-cierres"><progress value="@dia.Cierres" max="@maxEvolucion" aria-hidden="true"></progress><strong>@dia.Cierres</strong></div></td></tr>
+                }
+            </tbody></table></div>
+        </section>
+        <section class="card detail-section">
+            <div class="d-flex flex-wrap justify-content-between gap-2 mb-2"><h2>Actividad reciente</h2><a asp-controller="Auditoria" asp-action="Index">Ver auditoría</a></div><p class="text-muted small">Últimos cambios de estado y asignaciones, sin motivos ni contenido privado.</p>
+            @if (Model.Actividad.Count == 0) { <p class="text-muted">No hay actividad registrada.</p> }
+            else
+            {
+                <ul class="list-unstyled dashboard-actividad mb-0">
+                    @foreach (var a in Model.Actividad)
+                    {
+                        <li><div><strong>@a.Accion</strong><div><a asp-controller="Incidencias" asp-action="Detalles" asp-route-id="@a.IncidenciaId">@a.Numero</a></div></div><small>@Fechas.Formatear(a.Fecha)</small></li>
+                    }
+                </ul>
+            }
+        </section>
+    </div>
+    <section class="card detail-section mt-3"><h2 class="section-title"><partial name="_Icon" model='"users"' /> Administración de cuentas</h2><p>Consulta las cuentas, crea usuarios y activa o desactiva su acceso.</p><div><a asp-controller="Usuarios" asp-action="Index" class="btn btn-outline-primary">Gestionar usuarios</a></div></section>
+}

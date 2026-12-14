@@ -1,0 +1,92 @@
+@model HELPDESK.Web.ViewModels.AsignarTecnicoViewModel
+
+@{
+    ViewData["Title"] = "Asignar técnico";
+}
+
+<div class="form-page">
+
+    <div class="mb-4">
+        <a asp-action="Detalles"
+           asp-route-id="@Model.IncidenciaId"
+           class="back-link">
+            ← Volver a la incidencia
+        </a>
+
+        <p class="eyebrow">GESTIÓN DE SOPORTE</p>
+        <h1 class="mb-1">Asignar técnico</h1>
+
+        <p class="text-muted">
+            Selecciona al profesional que se encargará de esta incidencia.
+        </p>
+    </div>
+
+    <div class="card form-card">
+        <div class="card-body p-4">
+
+            <div class="entity-context mb-4">
+                <span class="eyebrow">INCIDENCIA</span>
+                <h2 class="h5">@Model.NumeroIncidencia</h2>
+                <p class="mb-0">@Model.Asunto</p>
+            </div>
+
+            <form asp-action="Asignar" method="post">
+                <h2>Asignación principal</h2>
+
+                <input type="hidden"
+                       asp-for="IncidenciaId" />
+
+                <div asp-validation-summary="All"
+                     class="text-danger mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="TecnicoId"
+                           class="form-label"></label>
+
+                    <select asp-for="TecnicoId"
+                            asp-items="Model.TecnicosDisponibles" aria-describedby="tecnico-ayuda"
+                            class="form-select">
+                        <option value="">Selecciona un técnico</option>
+                    </select>
+
+                    <small id="tecnico-ayuda" class="field-help">Solo se muestran usuarios activos con función de técnico.</small>
+                    <span asp-validation-for="TecnicoId"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Motivo"
+                           class="form-label"></label>
+
+                    <textarea asp-for="Motivo"
+                              class="form-control"
+                              rows="3" aria-describedby="asignar-motivo-ayuda"
+                              placeholder="Motivo de la asignación (opcional)"></textarea>
+
+                    <small id="asignar-motivo-ayuda" class="field-help">El motivo se conservará en el historial de asignaciones.</small>
+                    <span asp-validation-for="Motivo"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="form-actions d-flex flex-wrap justify-content-end gap-2 mt-4">
+                    <a asp-action="Detalles"
+                       asp-route-id="@Model.IncidenciaId"
+                       class="btn btn-outline-secondary">
+                        Cancelar
+                    </a>
+
+                    <button type="submit"
+                            class="btn btn-primary">
+                        Confirmar asignación
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

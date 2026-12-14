@@ -1,0 +1,5 @@
+@model HELPDESK.Application.Models.AuditoriaInfo
+@{ ViewData["Title"] = "Detalle de auditoría"; }
+<a asp-action="Index" class="back-link">← Volver a auditoría</a>
+<div class="page-heading"><div><p class="eyebrow">REGISTRO #@Model.Id</p><h1>@Model.Accion</h1><p class="text-muted">Información administrativa de la operación registrada.</p></div></div>
+<section class="card detail-section"><h2 class="section-title"><partial name="_Icon" model='"shield"' /> Datos del evento</h2><dl class="metadata"><div><dt>Usuario</dt><dd>@Model.Usuario</dd></div><div><dt>ID del usuario</dt><dd class="text-break">@(Model.UsuarioId ?? "No registrado")</dd></div><div><dt>Acción</dt><dd>@Model.Accion</dd></div><div><dt>Entidad</dt><dd>@Model.Entidad</dd></div><div><dt>Identificador</dt><dd class="text-break">@Model.Identificador</dd></div><div><dt>Fecha</dt><dd>@Fechas.Formatear(Model.Fecha)</dd></div><div><dt>Resultado</dt><dd>@Model.Resultado</dd></div>@if (Model.Contexto != null) { <div><dt>Contexto</dt><dd>@Model.Contexto</dd></div> }</dl><p class="field-help mb-0">La auditoría no muestra texto libre histórico, contraseñas, contenido de archivos ni notas internas.</p></section>

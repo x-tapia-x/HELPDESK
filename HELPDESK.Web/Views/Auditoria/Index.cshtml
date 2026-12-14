@@ -1,0 +1,37 @@
+@model HELPDESK.Application.Models.PaginaAuditoria
+@{
+    ViewData["Title"] = "Auditoría";
+    var f = Model.Filtro;
+    var desde = f.Desde?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    var hasta = f.Hasta?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+}
+<div class="page-heading"><div><p class="eyebrow">ADMINISTRACIÓN</p><h1>Auditoría de actividad</h1><p class="text-muted">Registro de operaciones confirmadas. No incluye contenido de notas, comentarios ni documentos.</p></div></div>
+<section class="card detail-section filter-panel mb-3" aria-labelledby="auditoria-filtros">
+    <h2 id="auditoria-filtros" class="section-title"><partial name="_Icon" model='"filter"' /> Filtros de búsqueda</h2>
+    <p class="text-muted">Combina los campos para localizar operaciones registradas.</p>
+    <form asp-action="Index" method="get" class="row g-3 filter-form">
+        <div class="col-12 col-md-4"><label for="usuario" class="form-label">Usuario (nombre o ID)</label><input id="usuario" name="usuario" class="form-control" maxlength="256" value="@f.Usuario" /></div>
+        <div class="col-12 col-md-4"><label for="accion" class="form-label">Acción (código exacto)</label><input id="accion" name="accion" class="form-control" maxlength="150" value="@f.Accion" placeholder="IncidenciaCreada" /></div>
+        <div class="col-12 col-md-4"><label for="entidad" class="form-label">Entidad (código exacto)</label><input id="entidad" name="entidad" class="form-control" maxlength="100" value="@f.Entidad" placeholder="Incidencia, Adjunto, Usuario…" /></div>
+        <div class="col-12 col-sm-6 col-md-3"><label for="desde" class="form-label">Desde</label><input id="desde" name="desde" type="date" class="form-control" value="@desde" /></div>
+        <div class="col-12 col-sm-6 col-md-3"><label for="hasta" class="form-label">Hasta (inclusive)</label><input id="hasta" name="hasta" type="date" class="form-control" value="@hasta" /></div>
+        <div class="col-12 col-md-3"><label for="tamanoPagina" class="form-label">Registros por página (1–100)</label><input id="tamanoPagina" name="tamanoPagina" class="form-control" type="number" min="1" max="100" value="@Model.TamanoPagina" /></div>
+        <div class="col-12 col-md-3 d-flex align-items-end flex-wrap gap-2"><button class="btn btn-primary" type="submit">Aplicar filtros</button><a asp-action="Index" class="btn btn-outline-secondary">Limpiar filtros</a></div>
+        <p class="field-help mb-0">Zona horaria: @Fechas.ZonaHoraria.Id. Filtros ejecutados en servidor.</p>
+    </form>
+</section>
+<section class="card">
+    <div class="section-heading"><div><h2>Registros de auditoría</h2><p>@Model.Total resultados · Página @Model.Pagina de @Model.TotalPaginas</p></div></div>
+    @if (Model.Registros.Count == 0) { <div class="empty-state"><h3>No hay registros para esta búsqueda</h3><p class="mb-0">No hay registros que coincidan con los filtros.</p></div> }
+    else
+    {
+        <p class="table-scroll-hint">Desplaza la tabla horizontalmente si necesitas consultar más columnas.</p>
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Registros de auditoría"><table role="table" class="table table-hover align-middle auditoria-tabla data-table stack-table"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Fecha</th><th role="columnheader" scope="col">Usuario</th><th role="columnheader" scope="col">Acción</th><th role="columnheader" scope="col">Entidad / ID</th><th role="columnheader" scope="col">Resultado</th><th role="columnheader" scope="col">Detalle</th></tr></thead><tbody role="rowgroup">
+            @foreach (var r in Model.Registros) { <tr role="row"><td role="cell" class="text-nowrap"><span class="cell-label cell-label-first" aria-hidden="true">Fecha</span><div class="cell-value">@Fechas.Formatear(r.Fecha)</div></td><td role="cell"><span class="cell-label" aria-hidden="true">Usuario</span><div class="cell-value">@r.Usuario</div></td><td role="cell"><span class="cell-label" aria-hidden="true">Acción</span><div class="cell-value">@r.Accion</div></td><td role="cell"><span class="cell-label" aria-hidden="true">Entidad / ID</span><div class="cell-value">@r.Entidad <small class="text-muted d-block text-break">@r.Identificador</small></div></td><td role="cell"><span class="cell-label" aria-hidden="true">Resultado</span><div class="cell-value">@r.Resultado</div></td><td role="cell"><span class="cell-label" aria-hidden="true">Detalle</span><div class="cell-value"><a asp-action="Detalles" asp-route-id="@r.Id" class="btn btn-outline-primary btn-sm">Ver registro</a></div></td></tr> }
+        </tbody></table></div>
+    }
+    <nav aria-label="Paginación de auditoría" class="incidencias-paginacion"><span class="text-muted">Página @Model.Pagina de @Model.TotalPaginas</span><div class="d-flex flex-wrap gap-2">
+        @if (Model.Pagina > 1) { <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-pagina="@(Model.Pagina - 1)" asp-route-usuario="@f.Usuario" asp-route-accion="@f.Accion" asp-route-entidad="@f.Entidad" asp-route-desde="@desde" asp-route-hasta="@hasta" asp-route-tamanoPagina="@Model.TamanoPagina">Anterior</a> }
+        @if (Model.Pagina < Model.TotalPaginas) { <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-pagina="@(Model.Pagina + 1)" asp-route-usuario="@f.Usuario" asp-route-accion="@f.Accion" asp-route-entidad="@f.Entidad" asp-route-desde="@desde" asp-route-hasta="@hasta" asp-route-tamanoPagina="@Model.TamanoPagina">Siguiente</a> }
+    </div></nav>
+</section>

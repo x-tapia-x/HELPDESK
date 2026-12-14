@@ -1,0 +1,152 @@
+@model List<HELPDESK.Web.ViewModels.UsuarioListadoViewModel>
+
+@{
+    var vista = ViewData["VistaUsuarios"] as string ?? "todos";
+    ViewData["Title"] = vista == "activos" ? "Usuarios activos" : vista == "tecnicosactivos" ? "Técnicos activos" : "Usuarios";
+}
+
+<div class="listing-page">
+
+    <div class="page-heading">
+        <div>
+            <p class="eyebrow">ADMINISTRACIÓN</p>
+            <h1 class="mb-1">@ViewData["Title"]</h1>
+            <p class="text-muted mb-0">
+                Administra las cuentas y funciones de los empleados.
+            </p>
+        </div>
+
+        <a asp-action="Crear" class="btn btn-primary"><partial name="_Icon" model='"plus"' />
+            Crear usuario
+        </a>
+    </div>
+
+
+
+
+
+    <section class="card detail-section filter-panel mb-3">
+        <h2 class="section-title"><partial name="_Icon" model='"filter"' /> Filtros de usuarios</h2>
+        <form asp-action="Index" method="get" class="row g-3 align-items-end filter-form" aria-label="Filtrar usuarios">
+            <div class="col-12 col-md-5"><label for="vistaUsuarios" class="form-label">Vista</label><select name="vista" id="vistaUsuarios" class="form-select">
+                <option value="todos" selected="@(vista == "todos")">Todos los usuarios</option>
+                <option value="activos" selected="@(vista == "activos")">Usuarios activos</option>
+                <option value="tecnicosactivos" selected="@(vista == "tecnicosactivos")">Técnicos activos</option>
+            </select></div>
+            <div class="col-auto"><button type="submit" class="btn btn-primary">Mostrar</button></div><div class="col-auto"><a asp-action="Index" class="btn btn-outline-secondary">Ver todos</a></div>
+        </form>
+        
+    </section>
+    <div class="card">
+        <div class="section-heading"><div><h2>Listado de usuarios</h2><p>@Model.Count cuentas en esta vista.</p></div></div>
+        <div class="card-body">
+
+            @if (!Model.Any())
+            {
+                <div class="empty-state">
+                    <h2 class="h5">No hay usuarios en esta vista</h2>
+                    <p class="text-muted">
+                        Prueba con otra vista o crea una cuenta.
+                    </p>
+                </div>
+            }
+            else
+            {
+                <p class="table-scroll-hint">Desplaza la tabla horizontalmente si necesitas consultar más columnas.</p>
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Listado de usuarios">
+                    <table role="table" class="table table-hover align-middle data-table users-table stack-table">
+                        <thead role="rowgroup">
+                            <tr role="row">
+                                <th role="columnheader" scope="col">Empleado</th>
+                                <th role="columnheader" scope="col">Correo electrónico</th>
+                                <th role="columnheader" scope="col">Funciones</th>
+                                <th role="columnheader" scope="col">Fecha de alta (@Fechas.ZonaHoraria.Id)</th>
+                                <th role="columnheader" scope="col">Estado</th>
+                                <th role="columnheader" scope="col" class="text-end">Acciones</th>
+                            </tr>
+                        </thead>
+
+                        <tbody role="rowgroup">
+                            @foreach (var usuario in Model)
+                            {
+                                <tr role="row">
+                                    <td role="cell" class="fw-semibold"><span class="cell-label cell-label-first" aria-hidden="true">Empleado</span><div class="cell-value">
+                                        @usuario.NombreCompleto
+                                    </div></td>
+
+                                    <td role="cell" class="text-break"><span class="cell-label" aria-hidden="true">Correo electrónico</span><div class="cell-value">
+                                        @usuario.Email
+                                    </div></td>
+
+                                    <td role="cell"><span class="cell-label" aria-hidden="true">Funciones</span><div class="cell-value">
+                                        @if (!usuario.Roles.Any())
+                                        {
+                                            <span class="text-muted">
+                                                Empleado
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            @foreach (var rol in usuario.Roles)
+                                            {
+                                                <span class="status-pill role-pill me-1">
+                                                    @(rol == "Tecnico" ? "Técnico" : rol)
+                                                </span>
+                                            }
+                                        }
+                                    </div></td>
+
+                                    <td role="cell"><span class="cell-label" aria-hidden="true">Fecha de alta</span><div class="cell-value">
+                                        @Fechas.Formatear(usuario.FechaAlta, incluirHora: false)
+                                    </div></td>
+
+                                    <td role="cell"><span class="cell-label" aria-hidden="true">Estado</span><div class="cell-value">
+                                        @if (usuario.Activo)
+                                        {
+                                            <span class="status-pill account-active">
+                                                Activo
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="status-pill account-inactive">
+                                                Inactivo
+                                            </span>
+                                        }
+                                    </div></td>
+
+                                    <td role="cell" class="text-end"><span class="cell-label" aria-hidden="true">Acciones</span><div class="cell-value">
+                                        <form asp-action="CambiarEstado"
+                                              method="post"
+                                              class="d-inline">
+
+                                            <input type="hidden"
+                                                   name="id"
+                                                   value="@usuario.Id" />
+
+                                            @if (usuario.Activo)
+                                            {
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-outline-danger" data-confirm="¿Desactivar esta cuenta? Se invalidará su sesión.">
+                                                    Desactivar
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-outline-success">
+                                                    Activar
+                                                </button>
+                                            }
+                                        </form>
+                                    </div></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+        </div>
+    </div>
+</div>

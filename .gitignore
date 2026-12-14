@@ -1,0 +1,65 @@
+# .NET / Visual Studio
+[Bb]in/
+[Oo]bj/
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.rsuser
+*.userosscache
+*.sln.docstates
+TestResults/
+*.trx
+coverage*/
+*.coverage
+*.coveragexml
+artifacts/
+[Pp]ublish/
+*.pubxml.user
+*.pubxml
+*.nupkg
+*.snupkg
+
+# SQLite y archivos privados (incluidos journals y WAL)
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.sqbpro
+[Aa]pp_[Dd]ata/
+
+# Configuración local y secretos
+appsettings.*.json
+!appsettings.json
+.env
+.env.*
+!.env.example
+secrets.json
+*.pfx
+*.p12
+*.pem
+*.key
+
+# Logs, copias, exportaciones y sistema operativo
+*.log
+*.bak
+*.tmp
+*.zip
+*.7z
+*.rar
+.DS_Store
+Thumbs.db
+# Informes de entregas internas anteriores (no forman parte del código público)
+README_FASE_*.md
+README_CORRECCION_FASE_*.md
+MANIFIESTO_FASE*.json
+VERIFICACION_FASE*.txt
+VALIDACION_VISUAL_FASE*.txt
+VerificacionFase*/
+VerificacionCorreccionFase*/
+Verificar-Fase*.ps1
+LEEME_EXPORTACION.txt
+Exportar-HELPDESK.ps1

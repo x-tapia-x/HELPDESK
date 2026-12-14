@@ -1,0 +1,87 @@
+@inject HELPDESK.Application.Interfaces.INotificacionService Notificaciones
+@using HELPDESK.Web.Services
+@using System.Security.Claims
+@inject Microsoft.AspNetCore.Identity.UserManager<HELPDESK.Infrastructure.Identity.ApplicationUser> Usuarios
+@{
+    var autenticado = User.Identity?.IsAuthenticated == true;
+    var controlador = ViewContext.RouteData.Values["controller"]?.ToString();
+    var accion = ViewContext.RouteData.Values["action"]?.ToString();
+    var roles = User.FindAll(ClaimTypes.Role).Select(c => c.Value == "Tecnico" ? "Técnico" : c.Value).Distinct().ToList();
+    var vistas = PresentacionIncidencias.Vistas(User);
+    var vistaActual = accion == "Index" && controlador == "Incidencias" ? (ViewData["VistaIncidencias"] as string ?? PresentacionIncidencias.VistaActual(User, Context.Request.Query["vista"].ToString())) : "todas";
+    bool IncidenciasActiva(string clave) => controlador == "Incidencias" && accion != "Crear" && vistaActual == clave;
+    var cuenta = autenticado ? await Usuarios.GetUserAsync(User) : null;
+    var pendientes = 0;
+    if (cuenta?.Activo == true && !(controlador == "Home" && accion == "Error"))
+    {
+        try { pendientes = await Notificaciones.ContarNoLeidasAsync(cuenta.Id); }
+        catch (UnauthorizedAccessException) { /* La cuenta perdió acceso durante la petición. */ }
+    }
+    var nombre = cuenta == null ? User.Identity?.Name : $"{cuenta.Nombre} {cuenta.Apellidos}".Trim();
+    if (string.IsNullOrWhiteSpace(nombre)) nombre = User.Identity?.Name ?? "Usuario";
+    string Activo(string c, string? a = null) => controlador == c && (a == null || accion == a) ? "active" : "";
+    string? Actual(string c, string? a = null) => Activo(c, a) == "active" ? "page" : null;
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · HELPDESK | Nexus Solutions</title>
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/HELPDESK.Web.styles.css" asp-append-version="true" />
+</head>
+<body class="@(autenticado ? "app-auth" : "app-guest")">
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+@if (autenticado)
+{
+    <aside class="app-sidebar" aria-label="Menú de HELPDESK">
+        <div class="sidebar-header">
+        <a class="brand" asp-controller="Home" asp-action="Index"><span class="brand-mark" aria-hidden="true">N</span><span><strong>NEXUS SOLUTIONS</strong><small>HELPDESK</small></span></a>
+        <button class="btn menu-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#app-menu" aria-expanded="false" aria-controls="app-menu"><partial name="_Icon" model='"menu"' /> <span>Menú de navegación</span><span class="menu-chevron" aria-hidden="true">⌄</span></button>
+        </div>
+        <nav class="collapse app-menu" id="app-menu" aria-label="Navegación principal">
+            <p class="nav-caption">ESPACIO DE TRABAJO</p>
+            <a class="app-link @Activo("Home", "Index")" aria-current="@Actual("Home", "Index")" asp-controller="Home" asp-action="Index"><partial name="_Icon" model='"home"' /> Panel principal</a>
+            <a class="app-link @(IncidenciasActiva("todas") ? "active" : "")" aria-current="@(IncidenciasActiva("todas") ? (accion == "Index" ? "page" : "location") : null)" asp-controller="Incidencias" asp-action="Index">
+                <partial name="_Icon" model='"tickets"' /> @PresentacionIncidencias.TituloGeneral(User)
+            </a>
+            <div class="app-subnav" aria-label="Vistas de incidencias">
+                @foreach (var vista in vistas.Where(v => v.Clave != "todas"))
+                {
+                    <a class="app-link @(IncidenciasActiva(vista.Clave) ? "active" : "")" aria-current="@(IncidenciasActiva(vista.Clave) ? "page" : null)" asp-controller="Incidencias" asp-action="Index" asp-route-vista="@vista.Clave">@vista.Titulo</a>
+                }
+            </div>
+            <a class="app-link @Activo("Incidencias", "Crear")" aria-current="@Actual("Incidencias", "Crear")" asp-controller="Incidencias" asp-action="Crear"><partial name="_Icon" model='"plus"' /> Nueva incidencia</a>
+            <a class="app-link @Activo("Notificaciones")" aria-current="@Actual("Notificaciones")" asp-controller="Notificaciones" asp-action="Index"><partial name="_Icon" model='"bell"' /> Notificaciones @if (pendientes > 0) { <span class="nav-count">@pendientes<span class="visually-hidden"> no leídas</span></span> }</a>
+            @if (User.IsInRole("Administrador"))
+            {
+                <p class="nav-caption mt-4">ADMINISTRACIÓN</p>
+                <a class="app-link @Activo("Usuarios")" aria-current="@Actual("Usuarios")" asp-controller="Usuarios" asp-action="Index"><partial name="_Icon" model='"users"' /> Usuarios</a>
+                <a class="app-link @Activo("Auditoria")" aria-current="@Actual("Auditoria")" asp-controller="Auditoria" asp-action="Index"><partial name="_Icon" model='"shield"' /> Auditoría</a>
+            }
+        </nav>
+        <div class="sidebar-foot"><span class="sidebar-foot-mark" aria-hidden="true"></span><div>Portal interno<small>Soporte informático · Nexus Solutions</small></div></div>
+    </aside>
+    <header class="app-topbar">
+        <div class="topbar-context"><span class="eyebrow">HELPDESK / ÁREA DE TRABAJO</span><div class="topbar-title">@ViewData["Title"]</div></div>
+        <div class="account-actions"><div class="account"><span class="avatar" aria-hidden="true"><partial name="_Icon" model='"user"' /></span><div><strong>@nombre</strong><small>@(cuenta?.Email ?? User.Identity?.Name)</small><div class="account-roles">@(roles.Count == 0 ? "Perfil: Empleado" : "Funciones: " + string.Join(" · ", roles))</div></div></div><form asp-controller="Cuenta" asp-action="Logout" method="post"><button type="submit" class="btn btn-outline-secondary btn-sm"><partial name="_Icon" model='"logout"' /> Cerrar sesión</button></form></div>
+    </header>
+}
+else
+{
+    <header class="guest-header"><div class="brand"><span class="brand-mark" aria-hidden="true">N</span><span><strong>NEXUS SOLUTIONS</strong><small>HELPDESK · Soporte informático</small></span></div></header>
+}
+<main id="contenido" class="app-content" tabindex="-1">
+    <partial name="_Feedback" />
+    @RenderBody()
+</main>
+<footer class="app-footer"><span>© @DateTime.UtcNow.Year Nexus Solutions · HELPDESK</span>@if (autenticado) { <a asp-controller="Home" asp-action="Privacy">Privacidad</a> }</footer>
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

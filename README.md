@@ -1,10 +1,33 @@
-# HELPDESK-IA | Nexus Solutions
+# HELPDESK | Nexus Solutions
 
 ![Estado: en desarrollo](https://img.shields.io/badge/estado-en%20desarrollo-orange) ![.NET 11](https://img.shields.io/badge/.NET-11-512BD4)
 
 Aplicación web de gestión interna de incidencias informáticas para **Nexus Solutions**, una empresa ficticia. Proyecto académico y de portfolio orientado al desarrollo de aplicaciones empresariales, con especial atención a la seguridad, la trazabilidad y la experiencia de usuario.
 
-> **Estado del proyecto: en desarrollo y revisión.** Esta versión corresponde a la Fase 7. Aunque ya incluye los principales módulos, no es una versión final ni está certificada para producción. Quedan pendientes la validación funcional completa en navegador, la revisión de la lógica de negocio, mejoras de seguridad y nuevas funcionalidades. El nombre HELPDESK-IA no implica que exista actualmente un módulo de inteligencia artificial.
+> **Estado del proyecto: en desarrollo y revisión.** Esta versión corresponde a la Fase 7. Aunque ya incluye los principales módulos, no es una versión final ni está certificada para producción. Quedan pendientes la validación funcional completa en navegador, la revisión de la lógica de negocio, mejoras de seguridad y nuevas funcionalidades. La IA forma parte de la metodología de desarrollo; actualmente la aplicación no incorpora un módulo de inteligencia artificial.
+
+## Metodología de desarrollo mediante inteligencia artificial
+
+HELPDESK es también un proyecto experimental de ingeniería de software asistida por inteligencia artificial generativa. Su propósito es explorar cómo transformar requisitos empresariales en una aplicación funcional mediante herramientas de IA, con dirección humana y un proceso de revisión incremental.
+
+**Aproximadamente el 90-95 % de la implementación del código ha sido generado por IA.** Este porcentaje es una estimación personal, no una medición exacta. La IA ha realizado la mayor parte del trabajo de implementación, incluyendo código, interfaces, pruebas automatizadas y correcciones propuestas. No presento ese código como si lo hubiera escrito íntegramente de forma manual.
+
+Mi aportación al proyecto se centra en:
+
+- Definir los requisitos funcionales y técnicos y las reglas de negocio.
+- Establecer los roles, permisos, flujos de trabajo y criterios de aceptación.
+- Planificar el desarrollo por fases y mantener el contexto y las restricciones del proyecto.
+- Elaborar prompts e instrucciones técnicas para orientar el trabajo de la IA.
+- Evaluar las propuestas y decidir qué cambios incorporar.
+- Integrar las versiones, ejecutar compilaciones y pruebas automatizadas en mi entorno local.
+- Identificar errores, solicitar correcciones y verificar sus resultados.
+- Revisar progresivamente la lógica, la seguridad, la usabilidad y el código generado; esta tarea sigue en curso.
+
+El objetivo es demostrar mi capacidad para utilizar la IA como herramienta de desarrollo, comunicar requisitos con precisión, organizar un proyecto y evaluar críticamente sus resultados. No pretende sustituir el aprendizaje de programación ni acreditar que he implementado manualmente todos los componentes.
+
+El código generado por IA puede contener errores y necesita revisión humana. Las pruebas superadas son una evidencia parcial de calidad, no una garantía de seguridad o de preparación para producción. La validación funcional completa y la incorporación de más lógica de negocio permanecen pendientes.
+
+La posible incorporación de funciones de IA dentro de la propia aplicación es una ampliación futura, distinta de la metodología utilizada para construirla.
 
 ## Funcionalidades actuales
 
@@ -140,4 +163,4 @@ Consulta [ROADMAP.md](ROADMAP.md) para conocer las tareas pendientes, las mejora
 
 ## Autoría y licencia
 
-Proyecto de Geison Tapia, desarrollado con fines académicos y de portfolio. Nexus Solutions es ficticia. No se ha seleccionado todavía una licencia para el código propio; su publicación no concede automáticamente permisos de reutilización. Las bibliotecas de terceros conservan sus licencias originales en `HELPDESK.Web/wwwroot/lib`.
+Proyecto dirigido por Geison Tapia, con implementación mayoritariamente generada mediante IA, desarrollado con fines académicos y de portfolio. Nexus Solutions es ficticia. No se ha seleccionado todavía una licencia para el código propio; su publicación no concede automáticamente permisos de reutilización. Las bibliotecas de terceros conservan sus licencias originales en `HELPDESK.Web/wwwroot/lib`.
